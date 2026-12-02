@@ -219,6 +219,38 @@ describe("core/host capabilities", () => {
 			],
 		]);
 	});
+
+	test("an oh-my-pi developer turn reaches a family stream as a user turn", () => {
+		const configs: Record<string, unknown>[] = [];
+		const runtime = {
+			registerProvider: (_name: string, config: Record<string, unknown>) => configs.push(config),
+		};
+		const seen: unknown[] = [];
+		hostProviderSink(fakeApi({ runtime })).registerProvider("antigravity", {
+			name: "Antigravity",
+			baseUrl: "https://example.test",
+			api: "pi-auth-plus-google-generative-ai",
+			apiKey: "k",
+			models: [],
+			streamSimple: (_model, context) => {
+				seen.push(context.messages.slice(1));
+				throw new Error("stop");
+			},
+		});
+		const stream = configs[0]?.["streamSimple"];
+		if (typeof stream !== "function") throw new Error("streamSimple missing");
+		const user = { role: "user", content: "hi", timestamp: 1 };
+		const assistant = {
+			role: "assistant",
+			content: [{ type: "text", text: "Done." }],
+			timestamp: 2,
+		};
+		const result = [{ type: "text", text: "Background job bg_1 has completed." }];
+		const developer = { role: "developer", content: result, attribution: "agent", timestamp: 3 };
+		const omp = { systemPrompt: ["You are omp."], messages: [user, assistant, developer] };
+		expect(() => stream({ id: "m" }, omp, {})).toThrow("stop");
+		expect(seen).toEqual([[user, assistant, { role: "user", content: result, timestamp: 3 }]]);
+	});
 });
 
 describe("core/host registry views", () => {

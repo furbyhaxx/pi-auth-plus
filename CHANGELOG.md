@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.6] - 2026-12-02
+
 ### Fixed
 
 - **Antigravity on oh-my-pi fell back to another model** with `400 INVALID_ARGUMENT: Requests

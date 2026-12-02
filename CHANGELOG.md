@@ -6,6 +6,15 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Antigravity on oh-my-pi fell back to another model** with `400 INVALID_ARGUMENT: Requests
+  ending with a model turn are not supported`. omp sends background-job results, reminders and
+  auto-continue prompts as `developer` messages, and the Antigravity stream dropped them, so a
+  turn that followed a finished answer ended on the model's reply. They now go out as user
+  turns, like omp's own Google providers send them. omp's directory-rule and date reminders
+  reach the model for the same reason. Update the extension; nothing else to do.
+
 ## [0.8.5] - 2026-11-27
 
 ### Changed

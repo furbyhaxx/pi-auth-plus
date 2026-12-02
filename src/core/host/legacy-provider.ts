@@ -6,6 +6,7 @@
 import {
 	type Context,
 	type Credential,
+	type Message,
 	normalizeContext,
 	type OAuthLoginCallbacks,
 	type Provider,
@@ -14,6 +15,7 @@ import {
 	type SimpleStreamOptions,
 	type ThinkingLevelMap,
 	type TranscriptContext,
+	type UserMessage,
 } from "@earendil-works/pi-ai";
 import type { ProviderConfig, ProviderModelConfig } from "@earendil-works/pi-coding-agent";
 
@@ -218,10 +220,36 @@ function withBearer(options: SimpleStreamOptions | undefined): SimpleStreamOptio
 	return { ...rest, headers: { ...headers, Authorization: `Bearer ${apiKey}` } };
 }
 
+/** oh-my-pi's `developer` turn: async results, reminders, auto-continue, file mentions. */
+interface HostDeveloperMessage {
+	readonly role: "developer";
+	readonly content: UserMessage["content"];
+	readonly timestamp: number;
+}
+
+function isDeveloperMessage(message: unknown): message is HostDeveloperMessage {
+	return Reflect.get(Object(message), "role") === "developer";
+}
+
+/**
+ * oh-my-pi sends `developer` messages that Pi's transcript has no role for; its own wire
+ * converters send them as user turns. Dropped, a transcript can end on a model turn, which
+ * Cloud Code rejects with `400 Requests ending with a model turn are not supported`.
+ */
+function hostMessages(messages: Context["messages"]): Context["messages"] {
+	if (!messages.some(isDeveloperMessage)) return messages;
+	return messages.map((message): Message => {
+		const host: unknown = message;
+		if (!isDeveloperMessage(host)) return message;
+		return { role: "user", content: host.content, timestamp: host.timestamp };
+	});
+}
+
 /**
  * Pi carries the prompt and tools in the transcript's system messages; oh-my-pi passes them as
- * `systemPrompt` (an array of parts) and `tools` beside the messages. Without this a family's
- * own stream sends neither, and the model answers without instructions or tools.
+ * `systemPrompt` (an array of parts) and `tools` beside the messages, and adds `developer`
+ * turns. Without this a family's own stream sends no instructions or tools and drops those
+ * turns.
  */
 export function transcriptContext(context: TranscriptContext): TranscriptContext {
 	if (context.messages.some((message) => message.role === "system")) return context;
@@ -230,7 +258,7 @@ export function transcriptContext(context: TranscriptContext): TranscriptContext
 	const text = parts.filter((part): part is string => typeof part === "string" && part !== "");
 	const tools: unknown = Reflect.get(context, "tools");
 	const host: Context = {
-		messages: context.messages,
+		messages: hostMessages(context.messages),
 		...(text.length > 0 ? { systemPrompt: text.join("\n\n") } : {}),
 		...(Array.isArray(tools) && tools.length > 0 ? { tools } : {}),
 	};

@@ -5,6 +5,8 @@ import { type KnownSecrets, redactText } from "../../core/redact/index.ts";
 const ENDPOINT = "v1internal:streamGenerateContent";
 const RECOVERY: Readonly<Record<string, string>> = {
 	RATE_LIMIT_EXCEEDED: "Wait for this model's quota to reset or select another model.",
+	NON_RETRYABLE_QUOTA_EXCEEDED:
+		"Account quota is exhausted; wait for reset or select another model.",
 	INSUFFICIENT_G1_CREDITS_BALANCE: "Check your AI credits balance in Antigravity before retrying.",
 	VALIDATION_REQUIRED: "Open Antigravity and complete the account verification before retrying.",
 	MODEL_CAPACITY_EXHAUSTED: "Retry later or select another model while capacity is unavailable.",

@@ -1,11 +1,11 @@
 /** The agy CLI's identity on Cloud Code PA: pinned version, user agent and header set. */
 
 /**
- * Pinned to the installed agy 1.5.15 (`.project/analyses/antigravity-cli/tracking.md`). The
- * change-list number is the last one observed on the wire (1.4.8); 1.5.15 does not expose it.
+ * Pinned to agy 1.5.28 (`.project/analyses/antigravity-cli/tracking.md`). Both the version and
+ * change-list number were observed on the wire across Cloud Code v1internal requests (2026-12-10).
  */
-export const AGY_VERSION = "1.5.15";
-export const AGY_CHANGE_LIST = "1007749967";
+export const AGY_VERSION = "1.5.28";
+export const AGY_CHANGE_LIST = "1040625269";
 export const BASE_URL = "https://daily-cloudcode-pa.googleapis.com";
 
 const GO_OS: Readonly<Record<string, string>> = { win32: "windows" };

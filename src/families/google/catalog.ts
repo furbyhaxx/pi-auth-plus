@@ -59,7 +59,7 @@ export function parseCatalog(payload: unknown): AntigravityModel[] {
 				if (effort !== "low" && effort !== "medium" && effort !== "high" && effort !== "xhigh")
 					continue;
 				const row = record(rows[id]);
-				if (!row) continue;
+				if (!row || row["disabled"] === true) continue;
 				const name = nonEmpty(row["displayName"]);
 				const modelEnum = nonEmpty(row["model"]);
 				const contextWindow = positiveInteger(row["maxTokens"]);

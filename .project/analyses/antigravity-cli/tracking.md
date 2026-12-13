@@ -5,9 +5,9 @@ document:
   title: "Antigravity CLI — upstream client tracking"
   description: "Pinned agy version, the client surface we imitate, and the live-verification log"
   status: "published"
-  revision: 5
+  revision: 6
   created_at: "2026-10-27T09:59:34+01:00"
-  updated_at: "2026-11-23T17:00:00+01:00"
+  updated_at: "2026-12-13T17:06:16+01:00"
   created_by: "pi"
   updated_by: "pi"
   changelog:
@@ -26,6 +26,9 @@ document:
     - revision: 5
       at: "2026-11-23T17:00:00+01:00"
       note: "Bumped the pin to agy 1.5.15: identity, xhigh catalogue levels, the XHIGH-to-HIGH wire mapping, and the unverified change-list value; delta in 1.5.15/report.md."
+    - revision: 6
+      at: "2026-12-13T17:06:16+01:00"
+      note: "Bumped the pin to agy 1.5.28 with observed wire cl=1040625269, refreshed the bundled 1.5.28 catalogue (Carbon enabled, Argon gone) and quota fixture, added disabled-row skip and NON_RETRYABLE_QUOTA_EXCEEDED recovery; delta in 1.5.28/report.md."
 ---
 
 # Antigravity CLI — upstream client tracking
@@ -41,12 +44,12 @@ Full reverse-engineering dossier: [`1.4.8/`](1.4.8/README.md).
 | field | value |
 |---|---|
 | client | Google Antigravity CLI (`agy`) |
-| pinned version | **1.5.15** |
-| binary sha256 | `7b004d26c3fdea25a7c9d456de4bfaccef4be1e4cc7fd6db628859c5c941fa2d` |
-| binary size | 273,879,752 bytes |
-| observed via | `agy --version`, `sha256sum`, `agy --help`, `agy changelog` (2026-11-23) |
+| pinned version | **1.5.28** |
+| binary sha256 | `ac7c7ffdd49aad6a38cf7c71177782c29d2e8d6d7c7508951ba8674cca3dfb16` |
+| binary size | 327,418,880 bytes |
+| observed via | knowledge-base `antigravity-internals` (`REF-AG-0008`, 2026-12-10 wire capture) and live Cloud Code probes (2026-12-13) |
 | pinned in `src/` | `src/families/google/transport.ts` (`AGY_VERSION`, `AGY_CHANGE_LIST`, `BASE_URL`, `cliHeaders`); OAuth client and redirect in `src/families/google/oauth.ts` |
-| analysis baseline | [`1.4.8/`](1.4.8/README.md) for binary and wire values; [`1.5.15/report.md`](1.5.15/report.md) for the public-surface delta |
+| analysis baseline | [`1.4.8/`](1.4.8/README.md) for binary and wire values; [`1.5.28/report.md`](1.5.28/report.md) for the 1.5.15 -> 1.5.28 delta |
 
 ## Surface we imitate
 
@@ -60,7 +63,7 @@ Full reverse-engineering dossier: [`1.4.8/`](1.4.8/README.md).
 | body shape | `GetChatMessageRequest` → `GenerateContentRequest`; Anthropic Messages wire for Claude, OpenAI chat-completions wire for GPT-OSS; SSE decode | [`04-api.md`](1.4.8/04-api.md) §6–7 |
 | request metadata | `exa.codeium_common_pb.Metadata` (`ide_name`, `extension_version`, `session_id`, `device_fingerprint`, `user_tier_id`, `product_name`, `environment_type`, …) | [`04-api.md`](1.4.8/04-api.md) §6.2 |
 | quota caching | 300 s cache, 60 s floor, 5 s repaint; `reset_time` authoritative, `window` display-only | [`05-quota.md`](1.4.8/05-quota.md) §8 |
-| user agent / headers | `antigravity/cli/1.5.15 (aidev_client; os_type=linux; arch=amd64; cl=1007749967; auth_method=consumer)`; the `cl` value is last observed at 1.4.8 and unverified for 1.5.15; `Authorization: Bearer <oauth token>`; `Content-Type: application/json`; the inference call sends exactly seven headers and **none** of the `x-goog-*` set; `X-Cloudaicompanion-Trace-Id` is response-only; no quota or rate-limit headers exist | [`04-api.md`](1.4.8/04-api.md) §8.1 |
+| user agent / headers | `antigravity/cli/1.5.28 (aidev_client; os_type=linux; arch=amd64; cl=1040625269; auth_method=consumer)` (observed on the wire 2026-12-10); `Authorization: Bearer <oauth token>`; `Content-Type: application/json`; consumer sessions send only those application headers and **none** of the `x-goog-*` set; `X-Cloudaicompanion-Trace-Id` is response-only; no quota or rate-limit headers exist | [`04-api.md`](1.4.8/04-api.md) §8.1, [`1.5.28/report.md`](1.5.28/report.md) |
 
 ## Last live verification
 
@@ -70,6 +73,7 @@ Full reverse-engineering dossier: [`1.4.8/`](1.4.8/README.md).
 | 2026-10-27 | **wire data**: exact `User-Agent`, response header set, and full bodies of `loadCodeAssist`, `fetchUserInfo`, `fetchAvailableModels`, `retrieveUserQuotaSummary` from `agy -v=5`; real context windows, output caps and thinking budgets; five quota buckets across three groups with their reset times | [`1.4.8/evidence/live-2026-10-27/`](1.4.8/evidence/live-2026-10-27/) |
 | 2026-11-23 | `agy --version` 1.5.15, `agy --help` byte-identical to 1.5.6, `agy changelog` 1.0.0 → 1.5.15; live `fetchAvailableModels` (22 ids, Hydrogen/Neon xhigh at `thinkingLevel: 100`); live Pi-Bolt turns `gemini-4-argon:low` and `gemini-4-hydrogen:xhigh` returned `ok` after the harness-prompt shaping | [`1.5.15/report.md`](1.5.15/report.md), [`1.5.15/identity-block.md`](1.5.15/identity-block.md), [`1.5.15/evidence/`](1.5.15/evidence/) |
 | 2026-10-27 | **inference and telemetry request heads**, captured behind a local TLS-terminating proxy during one `agy -p` turn: the seven-header inference request with `Authorization: Bearer`, the Clearcut batch to `play.googleapis.com/log`, `aicode.googleapis.com/v1alpha:fetchConfig`, `www.googleapis.com/oauth2/v2/userinfo` | [`inference-request-headers.txt`](1.4.8/evidence/live-2026-10-27/inference-request-headers.txt), [`all-request-heads-masked.txt`](1.4.8/evidence/live-2026-10-27/all-request-heads-masked.txt) |
+| 2026-12-13 | `antigravity/cli/1.5.28` with observed `cl=1040625269`: live `loadCodeAssist` (200, `free-tier`), `fetchAvailableModels` (200, 35 keys / 20 recommended ids: Neon/Hydrogen 4-level, Carbon/Claude 5.5 3-level), `retrieveUserQuotaSummary` (200, 2 groups / 4 buckets); live `omp` turn on `antigravity/gemini-4-neon:xhigh` executed a real `bash` tool call (`toolUse` -> `stop`) and recorded `deferrable: false`; live `pi-bolt` turn on `antigravity/gemini-4-carbon` returned `ok` | [`1.5.28/report.md`](1.5.28/report.md), `assets/antigravity/models.json`, `tests/fixtures/antigravity/models-1.5.28.json` |
 
 ## pi-auth-plus as sent (2026-10-27)
 

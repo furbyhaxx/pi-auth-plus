@@ -29,6 +29,7 @@ describe("families/google/errors", () => {
 	});
 
 	test.each([
+		["NON_RETRYABLE_QUOTA_EXCEEDED", "exhausted"],
 		["INSUFFICIENT_G1_CREDITS_BALANCE", "AI credits balance"],
 		["VALIDATION_REQUIRED", "verification"],
 		["MODEL_CAPACITY_EXHAUSTED", "capacity"],

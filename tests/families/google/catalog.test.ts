@@ -51,55 +51,52 @@ describe("families/google/catalog", () => {
 	test("groups only offered agent models in catalog order and maps every wire level", () => {
 		const models = parseCatalog(fixture);
 		expect(models.map((model) => model.id)).toEqual([
-			"gemini-4-argon",
-			"gemini-3.8-flash",
+			"gemini-4-neon",
+			"gemini-4-carbon",
+			"gemini-4-hydrogen",
 			"claude-opus-5-5",
 			"claude-sonnet-5-5",
-			"gpt-oss-120b",
 		]);
-		const enums = [
-			["M419", "M418", "M417"],
-			["M320", "M319", "M318"],
-			["M400", "M401", "M402"],
-			["M403", "M404", "M405"],
-		];
-		for (const [index, model] of models.entries()) {
+		const enums: Record<string, Partial<Record<"low" | "medium" | "high" | "xhigh", string>>> = {
+			"gemini-4-neon": { low: "M534", medium: "M533", high: "M532", xhigh: "M535" },
+			"gemini-4-carbon": { low: "M438", medium: "M437", high: "M427" },
+			"gemini-4-hydrogen": { low: "M527", medium: "M526", high: "M525", xhigh: "M528" },
+			"claude-opus-5-5": { low: "M400", medium: "M401", high: "M402" },
+			"claude-sonnet-5-5": { low: "M403", medium: "M404", high: "M405" },
+		};
+		for (const model of models) {
+			const isClaude = model.id.startsWith("claude-");
 			expect(model).toMatchObject({
 				provider: "antigravity",
 				api: "google-generative-ai",
 				baseUrl: "https://daily-cloudcode-pa.googleapis.com",
 				reasoning: true,
+				input: ["text", "image"],
+				contextWindow: isClaude ? 1000000 : 1048576,
+				maxTokens: isClaude ? 128000 : 262144,
 				cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
 			});
-			expect(model.name).not.toMatch(/\((Low|Medium|High)\)/);
-			expect(model.input).toEqual(index === 4 ? ["text"] : ["text", "image"]);
-			expect([model.contextWindow, model.maxTokens]).toEqual(
-				index < 2 ? [1048576, 65536] : index < 4 ? [1000000, 128000] : [131072, 32768],
-			);
+			expect(model.name).not.toMatch(/\((Low|Medium|High|XHigh)\)/);
 			expect(model.thinkingLevelMap?.off).toBeNull();
 			expect(model.thinkingLevelMap?.minimal).toBeNull();
-			expect(model.thinkingLevelMap?.xhigh).toBeNull();
 			expect(model.thinkingLevelMap).not.toHaveProperty("max");
-			for (const [effortIndex, effort] of (["low", "medium", "high"] as const).entries()) {
+			const expected = enums[model.id];
+			for (const effort of ["low", "medium", "high", "xhigh"] as const) {
 				const encoded = model.thinkingLevelMap?.[effort];
-				if (index === 4 && effort !== "medium") {
+				const placeholder = expected?.[effort];
+				if (!placeholder) {
 					expect(encoded).toBeNull();
 					continue;
 				}
-				if (typeof encoded !== "string") throw new Error("missing encoded level");
-				const level = ({ low: "LOW", medium: "MEDIUM", high: "HIGH" } as const)[effort];
+				if (typeof encoded !== "string")
+					throw new Error(`missing encoded level ${model.id}:${effort}`);
+				const level = ({ low: "LOW", medium: "MEDIUM", high: "HIGH", xhigh: "XHIGH" } as const)[
+					effort
+				];
 				expect(decodeLevel(encoded)).toEqual({
 					id: `${model.id}-${effort}`,
-					modelEnum:
-						index === 4
-							? "MODEL_OPENAI_GPT_OSS_120B_MEDIUM"
-							: `MODEL_PLACEHOLDER_${enums[index]?.[effortIndex]}`,
-					thinking:
-						index === 1
-							? { kind: "budget", budget: { low: 1000, medium: 4000, high: -1 }[effort] }
-							: index === 4
-								? { kind: "budget", budget: 8192 }
-								: { kind: index === 0 ? "level" : "adaptive", level },
+					modelEnum: `MODEL_PLACEHOLDER_${placeholder}`,
+					thinking: { kind: isClaude ? "adaptive" : "level", level },
 				});
 			}
 		}
@@ -116,7 +113,7 @@ describe("families/google/catalog", () => {
 		]) {
 			expect(() => parseCatalog(payload)).toThrow(AntigravityCatalogError);
 		}
-		const row = fixture.models["gemini-4-argon-low"];
+		const row = fixture.models["gemini-4-carbon-low"];
 		const models = parseCatalog({
 			models: {
 				"family-low": row,
@@ -124,6 +121,7 @@ describe("families/google/catalog", () => {
 				"bad-medium": { ...row, maxTokens: 0 },
 				"bad-low": { ...row, model: "" },
 				"bad-high": { ...row, thinkingLevel: 7, thinkingBudget: -2 },
+				"disabled-low": { ...row, disabled: true },
 				"unknown-medium": null,
 			},
 			agentModelSorts: [
@@ -136,6 +134,7 @@ describe("families/google/catalog", () => {
 								"bad-medium",
 								"bad-low",
 								"bad-high",
+								"disabled-low",
 								"unknown-medium",
 								"missing-medium",
 							],
@@ -165,7 +164,7 @@ describe("families/google/catalog", () => {
 	});
 
 	test("a four-level family keeps xhigh as its own catalog level", () => {
-		const row = fixture.models["gemini-4-argon-low"];
+		const row = fixture.models["gemini-4-carbon-low"];
 		const models = parseCatalog({
 			models: {
 				"family-low": { ...row, thinkingLevel: 1 },

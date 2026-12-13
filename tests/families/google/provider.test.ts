@@ -40,14 +40,27 @@ function setup(stream: (init?: RequestInit) => Response | Promise<Response>) {
 
 describe("families/google/provider", () => {
 	test("picks the requested level, clamps upward, then falls back to the highest", () => {
-		const argon = family("gemini-4-argon");
-		expect(pickLevel(argon, "medium")?.id).toBe("gemini-4-argon-medium");
-		expect(pickLevel(argon, "minimal")?.id).toBe("gemini-4-argon-low");
-		expect(pickLevel(argon, "xhigh")?.id).toBe("gemini-4-argon-high");
-		expect(pickLevel(argon, undefined)?.id).toBe("gemini-4-argon-low");
-		const gpt = family("gpt-oss-120b");
-		expect(pickLevel(gpt, "low")?.id).toBe("gpt-oss-120b-medium");
-		expect(pickLevel(gpt, "high")?.id).toBe("gpt-oss-120b-medium");
+		const carbon = family("gemini-4-carbon");
+		expect(pickLevel(carbon, "medium")?.id).toBe("gemini-4-carbon-medium");
+		expect(pickLevel(carbon, "minimal")?.id).toBe("gemini-4-carbon-low");
+		expect(pickLevel(carbon, "xhigh")?.id).toBe("gemini-4-carbon-high");
+		expect(pickLevel(carbon, undefined)?.id).toBe("gemini-4-carbon-low");
+		const neon = family("gemini-4-neon");
+		expect(pickLevel(neon, "xhigh")?.id).toBe("gemini-4-neon-xhigh");
+		const singleLevel = {
+			...carbon,
+			id: "gpt-oss-120b",
+			thinkingLevelMap: {
+				off: null,
+				minimal: null,
+				low: null,
+				medium: "gpt-oss-120b-medium|MODEL_OPENAI_GPT_OSS_120B_MEDIUM|budget:8192",
+				high: null,
+				xhigh: null,
+			},
+		};
+		expect(pickLevel(singleLevel, "low")?.id).toBe("gpt-oss-120b-medium");
+		expect(pickLevel(singleLevel, "high")?.id).toBe("gpt-oss-120b-medium");
 	});
 
 	test("an OAuth turn discovers the project and sends the level's envelope with CLI headers", async () => {
@@ -80,7 +93,7 @@ describe("families/google/provider", () => {
 			"https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse",
 		);
 		expect(turn?.headers.get("authorization")).toBe(`Bearer ${TOKEN}`);
-		expect(turn?.headers.get("user-agent")).toStartWith("antigravity/cli/1.5.15 (aidev_client;");
+		expect(turn?.headers.get("user-agent")).toStartWith("antigravity/cli/1.5.28 (aidev_client;");
 		expect(turn?.body).toMatchObject({
 			project: "test-project",
 			model: "claude-opus-5-5-high",
@@ -106,7 +119,7 @@ describe("families/google/provider", () => {
 				{ status: 429 },
 			),
 		);
-		const model = family("gemini-4-argon");
+		const model = family("gemini-4-neon");
 		const limited = await provider
 			.streamSimple(model, context, { headers: { Authorization: `Bearer ${TOKEN}` } })
 			.result();
@@ -130,7 +143,7 @@ describe("families/google/provider", () => {
 		);
 		const statuses: [number, string | undefined][] = [];
 		const message = await provider
-			.streamSimple(family("gemini-4-argon"), context, {
+			.streamSimple(family("gemini-4-neon"), context, {
 				headers: { Authorization: `Bearer ${TOKEN}` },
 				onPayload: (payload) => ({ ...(payload as object), patched: true }),
 				onResponse: (response) => {
@@ -153,7 +166,7 @@ describe("families/google/provider", () => {
 				),
 		);
 		const noHeaders = await silent.provider
-			.streamSimple(family("gemini-4-argon"), silent.context, options)
+			.streamSimple(family("gemini-4-neon"), silent.context, options)
 			.result();
 		expect(noHeaders.stopReason).toBe("error");
 		expect(noHeaders.errorMessage).toContain("RESPONSE_TIMEOUT");
@@ -170,7 +183,7 @@ describe("families/google/provider", () => {
 				),
 		);
 		const midStream = await stalled.provider
-			.streamSimple(family("gemini-4-argon"), stalled.context, options)
+			.streamSimple(family("gemini-4-neon"), stalled.context, options)
 			.result();
 		expect(midStream.stopReason).toBe("error");
 		expect(midStream.errorMessage).toContain("STREAM_STALLED");

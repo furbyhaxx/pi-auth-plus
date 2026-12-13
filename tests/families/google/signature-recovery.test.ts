@@ -460,13 +460,13 @@ async function runAntigravityScenario(alias = false) {
 		});
 		const registered = alias
 			? wrapNativeAliases(provider, () => [
-					{ provider: "antigravity", source: "gemini-4-argon", id: "gemini-alias" },
+					{ provider: "antigravity", source: "gemini-4-neon", id: "gemini-alias" },
 				])
 			: provider;
 		runtime.registerNativeProvider(registered);
 		const model = alias
 			? registered.getModels().find((entry) => entry.id === "gemini-alias")
-			: bundledModels().find((entry) => entry.id === "gemini-4-argon");
+			: bundledModels().find((entry) => entry.id === "gemini-4-neon");
 		if (!model) throw new Error("fixture model missing");
 		const loader = new DefaultResourceLoader({
 			cwd: scratch,

@@ -234,7 +234,7 @@ and model ids stay slash-free: installed Pi 1.4.0 splits `provider/model` at the
   models carry zero cost. The transport shapes whatever body the host hands over, including a
   body the host already serialized to bytes: an unshaped OAuth turn loses the identity blocks
   and Anthropic answers `429 rate_limit_error`.
-- **antigravity:** agy 1.5.15 identity (`google/transport.ts`): user agent and the CLI's header
+- **antigravity:** agy 1.5.28 identity (`google/transport.ts`, `cl=1040625269`): user agent and the CLI's header
   set over plain `fetch`, every call to `daily-cloudcode-pa`. One Pi model per family; the
   wire level comes from `thinkingLevelMap` (encoded catalog level, `XHIGH` included),
   clamped upward; the wire `thinkingConfig` maps XHIGH to HIGH. Envelope

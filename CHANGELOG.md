@@ -6,6 +6,31 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.7] - 2026-12-13
+
+### Fixed
+
+- **oh-my-pi deferred `pi-auth-plus` past startup, hiding `antigravity` and `claude` at boot.**
+  `ompRuntime` called `pi.runtime.registerProvider` directly, bypassing `pi.registerProvider`,
+  so omp never marked the extension as registering providers and cached it as deferrable in
+  `agent.db`. Registrations and usage providers now go through `pi.registerProvider` when
+  available.
+- **Failed or unauthenticated dynamic refreshes on oh-my-pi no longer overwrite the cached
+  Antigravity catalog with bundled models.** When `fetchDynamicModels` runs without an OAuth
+  token, it now throws so omp keeps its prior live catalog or static overlays and retries instead
+  of persisting the fallback list as authoritative.
+
+### Changed
+
+- **Antigravity updated to agy 1.5.28.** Bumped the wire identity to `antigravity/cli/1.5.28`
+  with the observed `cl=1040625269`, refreshed the bundled catalog snapshot to the current
+  families (`gemini-4-neon`, `gemini-4-carbon`, `gemini-4-hydrogen`, `claude-opus-5-5`,
+  `claude-sonnet-5-5`), skipped `disabled: true` rows in catalog parsing, and added recovery
+  guidance for `NON_RETRYABLE_QUOTA_EXCEEDED`.
+- **Claude updated to Claude Code 2.1.341.** Bumped the pinned CLI floor from `2.1.306` to
+  `2.1.341` and expanded OAuth authorize scopes to match the live 2.1.341 set (`user:plugins`,
+  `user:privacy_consents:write`, `org:desktop_config`).
+
 ## [0.8.6] - 2026-12-02
 
 ### Fixed

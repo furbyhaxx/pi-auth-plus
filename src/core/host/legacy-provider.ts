@@ -299,8 +299,19 @@ export function hostProviderConfig(config: ProviderConfig): HostProviderConfig {
 			);
 		};
 	if (refreshModels)
-		projected.fetchDynamicModels = async (apiKey) =>
-			project(await refreshModels.call(config, refreshContext(apiKey, config.oauth !== undefined)));
+		projected.fetchDynamicModels = async (apiKey) => {
+			// Without a token, an OAuth catalog refresh would return the bundled fallback and omp
+			// would persist it as an authoritative live roster for 24 h. Fail so omp keeps any
+			// prior live cache or falls back to the static overlays and retries once signed in.
+			if (config.oauth !== undefined && !apiKey) {
+				throw new Error(
+					`${config.name ?? "provider"}: no OAuth token available for dynamic model refresh`,
+				);
+			}
+			return project(
+				await refreshModels.call(config, refreshContext(apiKey, config.oauth !== undefined)),
+			);
+		};
 	else if (envKey) {
 		const models = project(config.models ?? []);
 		projected.fetchDynamicModels = async () => models;

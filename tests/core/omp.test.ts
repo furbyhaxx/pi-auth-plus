@@ -131,4 +131,20 @@ describe("core/host omp usage", () => {
 			limits: [],
 		});
 	});
+
+	test("usage readers prefer pi.registerProvider when both api and runtime expose it", () => {
+		const apiRegistered: string[] = [];
+		const runtimeRegistered: string[] = [];
+		const providers = families.flatMap((family) => family.providers);
+		registerOmpUsage(
+			fakeApi({
+				registerProvider: (name: string) => apiRegistered.push(name),
+				runtime: { registerProvider: (name: string) => runtimeRegistered.push(name) },
+			}),
+			providers,
+			async () => null,
+		);
+		expect(apiRegistered).toEqual(["claude"]);
+		expect(runtimeRegistered).toEqual([]);
+	});
 });

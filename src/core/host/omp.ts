@@ -59,15 +59,29 @@ export interface OmpRuntime {
 	registerProvider(name: string, config: object): void;
 }
 
-/** omp's provider registration lives on `pi.runtime`; no other host has one. */
+/**
+ * omp's provider registration seam. Detect omp via `pi.runtime.registerProvider` (only omp has
+ * `pi.runtime`), then route calls through `pi.registerProvider` when present so omp records
+ * `extension.registersProviders = true` and `sourceId` instead of deferring the extension past
+ * startup model resolution.
+ */
 export function ompRuntime(pi: ExtensionAPI): OmpRuntime | undefined {
 	if (!("runtime" in pi)) return undefined;
 	const runtime: unknown = pi.runtime;
 	if (typeof runtime !== "object" || runtime === null || !("registerProvider" in runtime))
 		return undefined;
-	const register = runtime.registerProvider;
-	if (typeof register !== "function") return undefined;
-	return { registerProvider: (name, config) => register.call(runtime, name, config) };
+	const runtimeRegister = runtime.registerProvider;
+	if (typeof runtimeRegister !== "function") return undefined;
+	const apiRegister =
+		typeof pi.registerProvider === "function"
+			? (pi.registerProvider as (name: string, config: object) => void)
+			: undefined;
+	return {
+		registerProvider: (name, config) =>
+			apiRegister
+				? apiRegister.call(pi, name, config)
+				: runtimeRegister.call(runtime, name, config),
+	};
 }
 
 /** True when the extension runs inside oh-my-pi. */

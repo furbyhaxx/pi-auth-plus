@@ -48,6 +48,24 @@ describe("core/host capabilities", () => {
 		expect(runtime.registered).toEqual(["claude"]);
 	});
 
+	test("oh-my-pi routes registrations through pi.registerProvider when present so startup does not defer", () => {
+		const apiRegistered: string[] = [];
+		const runtimeRegistered: string[] = [];
+		const api = fakeApi({
+			registerProvider(name: string) {
+				apiRegistered.push(name);
+			},
+			runtime: {
+				registerProvider(name: string) {
+					runtimeRegistered.push(name);
+				},
+			},
+		});
+		hostProviderSink(api).registerProvider("antigravity", { name: "Antigravity" });
+		expect(apiRegistered).toEqual(["antigravity"]);
+		expect(runtimeRegistered).toEqual([]);
+	});
+
 	test("a plain host registers providers on the API itself", () => {
 		const registered: string[] = [];
 		const sink = hostProviderSink(
@@ -123,6 +141,7 @@ describe("core/host capabilities", () => {
 			true,
 		]);
 		expect(updated).toBe(true);
+		await expect(fetchModels(undefined)).rejects.toThrow("no OAuth token");
 	});
 
 	test("an oh-my-pi stream gets back the level map and bearer that Pi would hand it", () => {

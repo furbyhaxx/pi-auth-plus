@@ -18,10 +18,10 @@ function counting(output: string | undefined) {
 
 describe("families/anthropic/version", () => {
 	test("an installed newer claude wins over the pin, an older one does not, probed once", async () => {
-		const newer = counting("2.1.310 (Claude Code)\n");
+		const newer = counting("2.1.350 (Claude Code)\n");
 		const version = new ReportedVersion({}, newer.run);
-		expect(await version.get()).toBe("2.1.310");
-		expect(await version.get()).toBe("2.1.310");
+		expect(await version.get()).toBe("2.1.350");
+		expect(await version.get()).toBe("2.1.350");
 		expect(newer.calls).toBe(1);
 
 		expect(await new ReportedVersion({}, counting("2.1.99 (Claude Code)").run).get()).toBe(

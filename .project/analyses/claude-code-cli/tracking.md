@@ -5,9 +5,9 @@ document:
   title: "Claude Code CLI tracking"
   description: "The Claude Code request surface pi-auth-plus imitates for Claude Pro/Max OAuth, where it is pinned, and how it compares with the real CLI on the wire."
   status: "published"
-  revision: 3
+  revision: 4
   created_at: "2026-10-27T11:12:03+01:00"
-  updated_at: "2026-10-27T11:46:20+01:00"
+  updated_at: "2026-12-13T17:06:16+01:00"
   created_by: "pi"
   updated_by: "pi"
   changelog:
@@ -20,16 +20,19 @@ document:
     - revision: 3
       reason: "wire aligned with the interactive CLI"
       changes: ["Imitated surface rewritten for slice 3b; deliberate deviations listed; live-verified on both runtimes"]
+    - revision: 4
+      reason: "bump pinned version to 2.1.341 and align OAuth scopes"
+      changes: ["Pinned floor bumped from 2.1.306 to 2.1.341 per knowledge-base claude-code-internals; OAuth authorize scopes expanded to the live 2.1.341 set; delta in 2.1.341/report.md"]
 ---
 
 # Claude Code CLI tracking
 
 | field | value |
 |---|---|
-| pinned version | 2.1.306 (floor; an installed newer `claude` or `ANTHROPIC_CLAUDE_CODE_VERSION` wins) |
+| pinned version | 2.1.341 (floor; an installed newer `claude` or `ANTHROPIC_CLAUDE_CODE_VERSION` wins) |
 | pinned in | `src/families/anthropic/version.ts` (`PINNED_VERSION`) |
-| installed / npm latest | 2.1.310 / 2.1.311 (2026-10-27) |
-| last live verification | 2026-10-27, Pi 1.4.0 on Pi-Bolt and stock Pi (Node): `claude/claude-sonnet-5-5`, stored OAuth login, one turn with a `Bash` tool call, HTTP 200 on every request, after the slice 3b alignment |
+| KB latest | 2.1.341 (2026-12-10, `claude-code-internals` `REF-CCI-0006`/`REF-CCI-0007`) |
+| last live verification | 2026-10-27, Pi 1.4.0 on Pi-Bolt and stock Pi (Node): `claude/claude-sonnet-5-5`, stored OAuth login, one turn with a `Bash` tool call, HTTP 200 on every request, after the slice 3b alignment; 2026-12-13 pin & scope alignment verified against KB 2.1.341 evidence (see [`2.1.341/report.md`](2.1.341/report.md)) |
 | method | local logging proxy via `ANTHROPIC_BASE_URL=http://127.0.0.1:18471`, forwarding to `api.anthropic.com`; token redacted at capture |
 
 ## Imitated surface (interactive CLI, as sent since slice 3b)
@@ -134,3 +137,4 @@ The user decided on 2026-10-27 to match the real CLI fully; slice 3b of
 |---|---|---|
 | 2026-10-27 | 2.1.306 floor, 2.1.310 detected | absorbed into pi-auth-plus; probe moved to first request; replace patterns moved to `auth-plus.json` |
 | 2026-10-27 | 2.1.311 detected | slice 3b: wire aligned with the interactive CLI (tool names, identity, betas, session, metadata, preflight; `cch` dropped) |
+| 2026-12-13 | 2.1.341 floor | pinned version bumped to 2.1.341 and OAuth scopes aligned with live 2.1.341 expansion (`user:plugins`, `user:privacy_consents:write`, `org:desktop_config`); [`2.1.341/report.md`](2.1.341/report.md) |

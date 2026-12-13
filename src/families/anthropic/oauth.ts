@@ -21,6 +21,9 @@ const SCOPES = [
 	"user:sessions:claude_code",
 	"user:mcp_servers",
 	"user:file_upload",
+	"user:plugins",
+	"user:privacy_consents:write",
+	"org:desktop_config",
 ];
 const TOKEN_HEADERS = {
 	"Content-Type": "application/json",

@@ -6,7 +6,7 @@ import { execFile } from "node:child_process";
 import type { PathEnv } from "../../core/paths/index.ts";
 
 /** Pinned release; tracked in `.project/analyses/claude-code-cli/tracking.md`. */
-export const PINNED_VERSION = "2.1.306";
+export const PINNED_VERSION = "2.1.341";
 export const VERSION_ENV = "ANTHROPIC_CLAUDE_CODE_VERSION";
 
 const VERSION_RE = /^\d+\.\d+\.\d+$/;
@@ -26,7 +26,7 @@ export function userAgent(version: string): string {
 	return `claude-cli/${version} (external, cli)`;
 }
 
-/** Numeric comparison; `2.1.99` is older than `2.1.306` although it sorts after it as text. */
+/** Numeric comparison; `2.1.99` is older than `2.1.341` although it sorts after it as text. */
 export function isOlder(candidate: string, baseline: string): boolean {
 	const a = candidate.split(".").map(BigInt);
 	const b = baseline.split(".").map(BigInt);

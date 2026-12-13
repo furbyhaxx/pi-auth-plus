@@ -92,6 +92,9 @@ test("subscription login sends PKCE, state, scopes and JSON exchange", async () 
 		"user:sessions:claude_code",
 		"user:mcp_servers",
 		"user:file_upload",
+		"user:plugins",
+		"user:privacy_consents:write",
+		"org:desktop_config",
 	]);
 	expect(url?.searchParams.get("code")).toBe("true");
 	expect(url?.searchParams.get("response_type")).toBe("code");

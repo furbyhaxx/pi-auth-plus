@@ -26,6 +26,8 @@ export interface ProviderEntry {
 	readonly ompLogins?: readonly OmpLogin[];
 	/** Feeds this quota into oh-my-pi's usage display (status line, `/usage`) for this id. */
 	readonly ompUsage?: boolean;
+	/** Uses oh-my-pi's built-in API streamer instead of wrapping `provider.streamSimple` under a custom API id. */
+	readonly ompBuiltinApi?: boolean;
 }
 
 /** One oh-my-pi login a quota may read. */

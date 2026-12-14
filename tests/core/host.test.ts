@@ -187,6 +187,49 @@ describe("core/host capabilities", () => {
 		expect(seenSignal).toBeInstanceOf(AbortSignal);
 	});
 
+	test("legacyProviderConfig with builtinApi keeps the native api and omits streamSimple", () => {
+		const config = legacyProviderConfig(
+			{
+				id: "claude",
+				name: "Claude",
+				baseUrl: "https://api.anthropic.com",
+				auth: {
+					oauth: {
+						name: "Claude",
+						login: async () => ({ type: "oauth", access: "a", refresh: "r", expires: 1 }),
+						refresh: async (credential) => credential,
+						toAuth: async () => ({ headers: {} }),
+					},
+				},
+				getModels: () => [
+					{
+						id: "claude-opus-5-5",
+						name: "Claude Opus 5.5",
+						provider: "claude",
+						api: "anthropic-messages",
+						baseUrl: "https://api.anthropic.com",
+						reasoning: true,
+						input: ["text", "image"],
+						cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+						contextWindow: 1000000,
+						maxTokens: 128000,
+					},
+				],
+				stream: () => {
+					throw new Error("unused");
+				},
+				streamSimple: () => {
+					throw new Error("unused");
+				},
+			},
+			{ builtinApi: true },
+		);
+		expect(config?.api).toBe("anthropic-messages");
+		expect(config?.streamSimple).toBeUndefined();
+		expect(config?.models?.[0]?.api).toBe("anthropic-messages");
+		expect(config?.oauth).toBeDefined();
+	});
+
 	test("an oh-my-pi stream gets back the level map and bearer that Pi would hand it", () => {
 		const configs: Record<string, unknown>[] = [];
 		const runtime = {

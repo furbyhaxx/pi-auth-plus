@@ -252,7 +252,8 @@ export default async function piAuthPlus(pi: ExtensionAPI): Promise<void> {
 				);
 				if (!isOmp(pi)) hostProviderSink(pi).registerProvider(visible);
 				else {
-					const legacy = legacyProviderConfig(visible);
+					const builtinApi = registry.byId(providerOrName.id)?.provider.ompBuiltinApi === true;
+					const legacy = legacyProviderConfig(visible, { builtinApi });
 					if (legacy) hostProviderSink(pi).registerProvider(providerOrName.id, legacy);
 				}
 			} else if (config) {

@@ -115,10 +115,14 @@ function staticHeaders(headers: Provider["headers"]): Record<string, string> | u
 }
 
 /** Undefined when the provider has neither auth path, which a config cannot express. */
-export function legacyProviderConfig(provider: Provider): ProviderConfig | undefined {
+export function legacyProviderConfig(
+	provider: Provider,
+	options?: { readonly builtinApi?: boolean },
+): ProviderConfig | undefined {
 	const models = provider.getModels();
 	if (!provider.auth.oauth && !provider.auth.apiKey) return undefined;
-	const api = hostApiId(models[0]?.api ?? "messages");
+	const nativeApi = models[0]?.api ?? "messages";
+	const api = options?.builtinApi ? nativeApi : hostApiId(nativeApi);
 	const headers = staticHeaders(provider.headers);
 	const config: ProviderConfig = {
 		name: provider.name,
@@ -126,7 +130,12 @@ export function legacyProviderConfig(provider: Provider): ProviderConfig | undef
 		...(headers ? { headers } : {}),
 		api,
 		models: models.map((model) => ({ ...model, api })),
-		streamSimple: (model, context, options) => provider.streamSimple(model, context, options),
+		...(!options?.builtinApi
+			? {
+					streamSimple: (model, context, streamOptions) =>
+						provider.streamSimple(model, context, streamOptions),
+				}
+			: {}),
 		...(provider.auth.oauth ? { oauth: legacyOAuth(provider.auth.oauth) } : {}),
 		async refreshModels(context) {
 			await provider.refreshModels?.(context);

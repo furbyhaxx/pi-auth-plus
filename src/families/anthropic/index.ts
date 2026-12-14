@@ -30,6 +30,8 @@ export function createAnthropicFamily(
 				// omp keeps the Claude subscription under its own `anthropic` login.
 				ompLogins: [{ id: PROVIDER }, { id: "anthropic", oauthOnly: true }],
 				ompUsage: true,
+				// omp's built-in anthropic-messages stream handles Claude OAuth and compat natively.
+				ompBuiltinApi: true,
 				ambient: () =>
 					env["ANTHROPIC_API_KEY"] ? { source: "ANTHROPIC_API_KEY", limited: false } : undefined,
 			},

@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.9] - 2026-12-14
+
+### Fixed
+
+- **`claude` turns on oh-my-pi crashed with `undefined is not an object (evaluating 'message.role')`.**
+  `legacyProviderConfig` registered `claude` under the custom API id
+  `pi-auth-plus-anthropic-messages` with a `streamSimple` wrapper that delegated back into omp's
+  `anthropicMessagesApi()`, which dispatched on `model.api` and re-entered our wrapper recursively.
+  `claude` now declares `ompBuiltinApi: true` so omp uses its built-in `anthropic-messages`
+  streamer directly (with full KDL `compat` and native OAuth shaping) while keeping our catalog,
+  OAuth login/refresh, quota and token counting.
+
 ## [0.8.8] - 2026-12-14
 
 ### Fixed

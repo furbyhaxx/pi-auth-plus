@@ -6,6 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.8] - 2026-12-14
+
+### Fixed
+
+- **oh-my-pi OAuth preflight refresh threw `undefined is not an object (evaluating 'signal.throwIfAborted')`.**
+  `legacyOAuth.refreshToken` forwarded `signal` without a default, and omp's preflight refresher
+  calls `refreshToken(credentials)` with no second argument, which caused omp to block local
+  `antigravity` and `claude` credentials under `oauth-refresh-failure`. `refreshToken` now
+  defaults an omitted `signal` to a fresh `AbortController().signal`.
+
 ## [0.8.7] - 2026-12-13
 
 ### Fixed

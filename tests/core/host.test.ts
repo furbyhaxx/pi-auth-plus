@@ -7,6 +7,7 @@ import {
 	supportsEntryRenderer,
 	supportsVirtualModels,
 } from "../../src/core/host/index.ts";
+import { legacyProviderConfig } from "../../src/core/host/legacy-provider.ts";
 import { providerAuthView, registeredProviders } from "../../src/core/host/registry.ts";
 
 function fakeApi(extra: Record<string, unknown> = {}): ExtensionAPI {
@@ -142,6 +143,48 @@ describe("core/host capabilities", () => {
 		]);
 		expect(updated).toBe(true);
 		await expect(fetchModels(undefined)).rejects.toThrow("no OAuth token");
+	});
+	test("oh-my-pi OAuth refresh supplies an AbortSignal when the host omits one", async () => {
+		let seenSignal: AbortSignal | undefined;
+		const config = legacyProviderConfig({
+			id: "antigravity",
+			name: "Antigravity",
+			baseUrl: "https://example.test",
+			auth: {
+				oauth: {
+					name: "Antigravity",
+					login: async () => ({ type: "oauth", access: "a", refresh: "r", expires: 1 }),
+					refresh: async (credential, signal) => {
+						seenSignal = signal;
+						signal.throwIfAborted();
+						return { ...credential, access: "fresh", expires: 2 };
+					},
+					toAuth: async (credential) => ({
+						headers: { Authorization: `Bearer ${credential.access}` },
+					}),
+				},
+			},
+			getModels: () => [],
+			stream: () => {
+				throw new Error("unused");
+			},
+			streamSimple: () => {
+				throw new Error("unused");
+			},
+		});
+		const refreshToken = config?.oauth?.refreshToken as
+			| ((
+					credentials: { access: string; refresh: string; expires: number },
+					signal?: AbortSignal,
+			  ) => Promise<unknown>)
+			| undefined;
+		if (!refreshToken) throw new Error("refreshToken missing");
+		await expect(refreshToken({ access: "old", refresh: "r", expires: 0 })).resolves.toMatchObject({
+			type: "oauth",
+			access: "fresh",
+			expires: 2,
+		});
+		expect(seenSignal).toBeInstanceOf(AbortSignal);
 	});
 
 	test("an oh-my-pi stream gets back the level map and bearer that Pi would hand it", () => {

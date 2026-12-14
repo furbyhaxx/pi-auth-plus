@@ -97,7 +97,10 @@ function legacyOAuth(
 		...(oauth.isSubscription ? { isSubscription: true } : {}),
 		login: async (callbacks) => oauth.login(interaction(callbacks)),
 		refreshToken: async (credentials, signal) => ({
-			...(await oauth.refresh({ ...credentials, type: "oauth" }, signal)),
+			...(await oauth.refresh(
+				{ ...credentials, type: "oauth" },
+				signal ?? new AbortController().signal,
+			)),
 			type: "oauth" as const,
 		}),
 		getApiKey: (credentials) => credentials.access as string,

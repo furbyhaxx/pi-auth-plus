@@ -6,6 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.10] - 2026-12-20
+
+### Fixed
+
+- **Antigravity rejected `gemini-helium` (and other unversioned `gemini-*` models) with
+  `Function call is missing a thought_signature`.** `signsFunctionCalls` only matched numeric
+  major versions (`gemini-3+`), so unversioned Gemini model IDs sent foreign tool calls without
+  `skip_thought_signature_validator`. Unversioned `gemini-*` models now get the bypass on the
+  first unsigned call of each step, matching Gemini 3+; `gemini-1.x`/`2.x`, `claude-*`, and
+  `gpt-oss-*` stay bare.
+
 ## [0.8.9] - 2026-12-14
 
 ### Fixed

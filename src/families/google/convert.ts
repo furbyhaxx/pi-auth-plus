@@ -63,7 +63,7 @@ const SKIP_THOUGHT_SIGNATURE = "skip_thought_signature_validator";
 
 function signsFunctionCalls(modelId: string): boolean {
 	const version = getGeminiMajorVersion(modelId);
-	return version !== undefined && version >= 3;
+	return version !== undefined ? version >= 3 : modelId.toLowerCase().startsWith("gemini-");
 }
 
 function supportsMultimodalFunctionResponse(modelId: string): boolean {

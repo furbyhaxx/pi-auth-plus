@@ -192,10 +192,23 @@ describe("families/google/convert upstream parity", () => {
 			["skip_thought_signature_validator", null],
 			[signature, null],
 		]);
-		const older = local.convertMessages(model("gemini-2.5-pro"), context);
-		expect(older.flatMap((content) => content.parts).some((part) => part.thoughtSignature)).toBe(
-			false,
-		);
+		for (const unversioned of ["gemini-helium", "GEMINI-HELIUM"]) {
+			const unversionedTarget = model(unversioned);
+			const unversionedCalls = local
+				.convertMessages(unversionedTarget, context)
+				.filter((content) => content.role === "model")
+				.map((content) => content.parts.map((part) => part.thoughtSignature ?? null));
+			expect(unversionedCalls).toEqual([
+				["skip_thought_signature_validator", null],
+				["skip_thought_signature_validator", null],
+			]);
+		}
+		for (const id of ["gemini-2.5-pro", "claude-opus-5-5", "gpt-oss-120b"]) {
+			const bare = local.convertMessages(model(id), context);
+			expect(bare.flatMap((content) => content.parts).some((part) => part.thoughtSignature)).toBe(
+				false,
+			);
+		}
 	});
 
 	test("tool declarations without strict sampling", () => {

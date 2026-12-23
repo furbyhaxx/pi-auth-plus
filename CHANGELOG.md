@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.12] - 2026-12-23
+
+### Changed
+
+- **On oh-my-pi, Claude now defers provider registration and native `/usage` to oh-my-pi's
+  built-in `anthropic` provider (`ompBuiltin: "provider"`).** oh-my-pi only attaches its
+  `tier:fable` block scoping, automatic block healing, and reset-credit handling to its built-in
+  `anthropic` id, so an HTTP 429 on Fable under custom `claude` wrote a provider-wide block across
+  all Claude models. `pi-auth-plus` keeps `/auth`, `/quotas`, and the quota line reading `omp`'s
+  `anthropic` OAuth login first (with `claude` fallback), while Pi, Pi-Bolt, and Pig keep the
+  `claude` provider unchanged.
+
 ## [0.8.11] - 2026-12-23
 
 ### Fixed

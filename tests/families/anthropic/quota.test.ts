@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { ProviderHttpError } from "../../../src/core/http/index.ts";
 import { claudeQuota, fetchClaudeQuota } from "../../../src/families/anthropic/quota.ts";
+import { ompUsageReport } from "../../../src/quotas/omp-usage.ts";
 import type { QuotaFetchContext } from "../../../src/quotas/types.ts";
 import usage from "../../fixtures/quotas/claude-usage.json";
 
@@ -398,4 +399,106 @@ test("a malformed cedar_ember block leaves the reset count unknown and keeps win
 	const snapshot = parseClaudeQuota({ ...usage, cedar_ember: { grants: "bad" } }, now);
 	expect(snapshot.windows.length).toBeGreaterThan(0);
 	expect(snapshot.resetCredits).toBeUndefined();
+});
+
+describe("Claude ompWindowScopes", () => {
+	const modelIds = [
+		"claude-fable-5-1",
+		"claude-fable-5-2",
+		"claude-opus-5-5",
+		"claude-sonnet-5-5",
+		"claude-haiku-5-5",
+	];
+	const remainingFor = (
+		limits: readonly {
+			readonly scope: { readonly modelId?: string };
+			readonly amount: { readonly usedFraction?: number };
+		}[],
+		modelId: string,
+	) => {
+		const used = limits
+			.filter((limit) => limit.scope.modelId === undefined || limit.scope.modelId === modelId)
+			.map((limit) => limit.amount.usedFraction)
+			.filter((value): value is number => value !== undefined);
+		return used.length === 0 ? undefined : Math.max(0, 1 - Math.max(...used));
+	};
+
+	test("scopes Fable to Fable model IDs and drops duplicate 7d_oi so Opus keeps 7d headroom", () => {
+		const report = ompUsageReport(
+			{
+				provider: "claude",
+				fetchedAt: now,
+				source: "endpoint",
+				windows: [
+					{ id: "7d", shortLabel: "7d", label: "7d weekly", period: "7d", usedFraction: 0.78 },
+					{
+						id: "scoped:fable",
+						shortLabel: "fab",
+						label: "7d Fable",
+						period: "7d",
+						scope: "Fable",
+						usedFraction: 0.98,
+					},
+					{
+						id: "7d_oi",
+						shortLabel: "7d_oi",
+						label: "7d overage included",
+						period: "7d",
+						scope: "overage included",
+						usedFraction: 0.99,
+					},
+				],
+			},
+			{ ompWindowScopes: claudeQuota.ompWindowScopes, modelIds },
+		);
+		const limits = report?.limits ?? [];
+		expect(limits.map((limit) => ({ id: limit.id, scope: limit.scope }))).toEqual([
+			{ id: "claude:7d", scope: { provider: "claude", windowId: "7d", shared: true } },
+			{
+				id: "claude:7d:fable:claude-fable-5-1",
+				scope: { provider: "claude", windowId: "7d", tier: "fable", modelId: "claude-fable-5-1" },
+			},
+			{
+				id: "claude:7d:fable:claude-fable-5-2",
+				scope: { provider: "claude", windowId: "7d", tier: "fable", modelId: "claude-fable-5-2" },
+			},
+		]);
+		expect(remainingFor(limits, "claude-opus-5-5")).toBeCloseTo(0.22);
+		expect(remainingFor(limits, "claude-sonnet-5-5")).toBeCloseTo(0.22);
+		expect(remainingFor(limits, "claude-haiku-5-5")).toBeCloseTo(0.22);
+		expect(remainingFor(limits, "claude-fable-5-2")).toBeCloseTo(0.02);
+	});
+
+	test("scopes headers-only 7d_oi to Fable models and omits tier windows when model list is empty", () => {
+		const headersOnly = {
+			provider: "claude",
+			fetchedAt: now,
+			source: "headers" as const,
+			windows: [
+				{ id: "7d", shortLabel: "7d", label: "7d weekly", period: "7d", usedFraction: 0.78 },
+				{
+					id: "7d_oi",
+					shortLabel: "7d_oi",
+					label: "7d overage included",
+					period: "7d",
+					scope: "overage included",
+					usedFraction: 0.99,
+				},
+			],
+		};
+		const withModels = ompUsageReport(headersOnly, {
+			ompWindowScopes: claudeQuota.ompWindowScopes,
+			modelIds,
+		});
+		expect(withModels?.limits.map((limit) => limit.id)).toEqual([
+			"claude:7d",
+			"claude:7d:fable:claude-fable-5-1",
+			"claude:7d:fable:claude-fable-5-2",
+		]);
+		const withoutModels = ompUsageReport(headersOnly, {
+			ompWindowScopes: claudeQuota.ompWindowScopes,
+			modelIds: [],
+		});
+		expect(withoutModels?.limits.map((limit) => limit.id)).toEqual(["claude:7d"]);
+	});
 });

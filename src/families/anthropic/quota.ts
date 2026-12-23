@@ -1,6 +1,7 @@
 /** Owns Claude usage requests and normalization of server-ordered quota windows. */
 import { ProviderHttpError, request } from "../../core/http/index.ts";
 import type {
+	OmpWindowScope,
 	ProviderQuotaSnapshot,
 	QuotaFetchContext,
 	QuotaSource,
@@ -368,6 +369,60 @@ function contextualHttpError(error: ProviderHttpError): ProviderHttpError {
 	);
 }
 
+function tierModelIds(modelIds: readonly string[], tier: string): string[] {
+	const exact = `claude-${tier}`;
+	const prefix = `${exact}-`;
+	return modelIds.filter((id) => {
+		const lower = id.toLowerCase();
+		return lower === exact || lower.startsWith(prefix);
+	});
+}
+
+function scopedTierEntries(
+	window: QuotaWindow,
+	tier: string,
+	modelIds: readonly string[],
+): readonly OmpWindowScope[] {
+	const windowId = window.period ?? "7d";
+	return tierModelIds(modelIds, tier).map((modelId) => ({
+		id: `${PROVIDER}:${windowId}:${tier}:${modelId}`,
+		label: `${window.label} (${modelId})`,
+		windowId,
+		tier,
+		modelId,
+	}));
+}
+
+/**
+ * Projects Claude windows onto oh-my-pi scopes. omp only applies `scope.tier` for its built-in
+ * `anthropic` id; for `claude` it filters reserve limits by `scope.modelId`, so tier windows must
+ * carry explicit model IDs and the `7d_oi` header alias must not leak onto non-Fable models.
+ */
+export function claudeOmpWindowScopes(
+	window: QuotaWindow,
+	snapshot: ProviderQuotaSnapshot,
+	modelIds: readonly string[],
+): readonly OmpWindowScope[] {
+	if (window.id === "5h" || window.id === "7d") {
+		return [{ windowId: window.id, shared: true }];
+	}
+	if (window.id === "scoped:oauth apps") {
+		return [{ windowId: window.period ?? window.id, shared: true }];
+	}
+	if (window.id === "7d_oi") {
+		// Endpoint `scoped:fable` is authoritative when present; fall back to header scoping otherwise.
+		if (snapshot.windows.some((entry) => entry.id === "scoped:fable")) return [];
+		return scopedTierEntries(window, "fable", modelIds);
+	}
+	if (window.id.startsWith("scoped:")) {
+		const rawTier = window.scope ?? window.id.slice("scoped:".length);
+		const tier = rawTier.trim().toLowerCase();
+		if (tier.length === 0) return [];
+		return scopedTierEntries(window, tier, modelIds);
+	}
+	return [{ windowId: window.id }];
+}
+
 /** Claude's pollable usage source; a five-minute floor protects the rate-limited endpoint. */
 export const claudeQuota: QuotaSource = {
 	kind: "windows",
@@ -376,5 +431,6 @@ export const claudeQuota: QuotaSource = {
 	minPollMs: 300_000,
 	fetch: fetchClaudeQuota,
 	headers: parseClaudeHeaders,
+	ompWindowScopes: claudeOmpWindowScopes,
 	resets: { list: listClaudeResetCredits, consume: consumeClaudeResetCredit },
 };

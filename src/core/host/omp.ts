@@ -31,7 +31,13 @@ export type OmpUsageStatus = "ok" | "warning" | "exhausted" | "unknown";
 export interface OmpUsageLimit {
 	readonly id: string;
 	readonly label: string;
-	readonly scope: { readonly provider: string; readonly windowId?: string; readonly tier?: string };
+	readonly scope: {
+		readonly provider: string;
+		readonly windowId?: string;
+		readonly tier?: string;
+		readonly modelId?: string;
+		readonly shared?: boolean;
+	};
 	readonly window?: OmpUsageWindow;
 	readonly amount: OmpUsageAmount;
 	readonly status?: OmpUsageStatus;
@@ -173,7 +179,7 @@ export function hostFamilies(
 }
 
 /** Bump when the report shape changes, so omp drops reports it cached from older versions. */
-const USAGE_CACHE_VERSION = 1;
+const USAGE_CACHE_VERSION = 2;
 
 /**
  * Registers usage readers with omp for every provider that asks for it. omp calls them for the

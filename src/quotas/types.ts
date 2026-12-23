@@ -114,6 +114,16 @@ export interface QuotaResets {
 	readonly consume: (ctx: QuotaFetchContext, creditId: string) => Promise<ResetOutcome>;
 }
 
+/** One oh-my-pi scope projection for a quota window; returning none omits the window from omp. */
+export interface OmpWindowScope {
+	readonly id?: string | undefined;
+	readonly label?: string | undefined;
+	readonly windowId?: string | undefined;
+	readonly tier?: string | undefined;
+	readonly modelId?: string | undefined;
+	readonly shared?: boolean | undefined;
+}
+
 /** A provider's quota part. */
 export interface QuotaSource {
 	readonly kind: "credits" | "windows";
@@ -133,6 +143,15 @@ export interface QuotaSource {
 		headers: Readonly<Record<string, string>>,
 		now: number,
 	) => ProviderQuotaSnapshot | undefined;
+	/**
+	 * Maps one window to oh-my-pi `UsageLimit` scopes. Return `[]` to omit a window from omp's
+	 * report; leave undefined for the default single unscoped limit.
+	 */
+	readonly ompWindowScopes?: (
+		window: QuotaWindow,
+		snapshot: ProviderQuotaSnapshot,
+		modelIds: readonly string[],
+	) => readonly OmpWindowScope[];
 	readonly resets?: QuotaResets;
 	/**
 	 * Resolves credentials that do not live under this provider's own Pi id; `lookup` reads any

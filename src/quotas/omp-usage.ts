@@ -6,7 +6,7 @@ import type {
 	OmpUsageWindow,
 } from "../core/host/omp.ts";
 import type { QuotaEngine } from "./engine.ts";
-import type { ProviderQuotaSnapshot, QuotaWindow } from "./types.ts";
+import type { OmpWindowScope, ProviderQuotaSnapshot, QuotaWindow } from "./types.ts";
 
 const PERIOD_RE = /^(\d+)(h|d|w)$/;
 const UNIT_MS: Readonly<Record<string, number>> = { h: 3_600_000, d: 86_400_000, w: 604_800_000 };
@@ -25,7 +25,12 @@ function status(usedFraction: number | undefined): OmpUsageStatus {
 	return usedFraction >= 0.8 ? "warning" : "ok";
 }
 
-function windowLimit(provider: string, window: QuotaWindow): OmpUsageLimit {
+function windowLimits(
+	provider: string,
+	window: QuotaWindow,
+	snapshot: ProviderQuotaSnapshot,
+	options: OmpUsageOptions | undefined,
+): OmpUsageLimit[] {
 	const duration = durationMs(window.period);
 	const span: OmpUsageWindow = {
 		id: window.period ?? window.id,
@@ -34,18 +39,30 @@ function windowLimit(provider: string, window: QuotaWindow): OmpUsageLimit {
 		...(window.resetAtMs === undefined ? {} : { resetsAt: window.resetAtMs }),
 	};
 	const used = window.usedFraction;
-	return {
-		id: `${provider}:${window.id}`,
-		label: window.label,
-		scope: { provider, windowId: window.id },
+	const amount: OmpUsageLimit["amount"] =
+		used === undefined
+			? { unit: "percent" }
+			: { unit: "percent", usedFraction: used, remainingFraction: 1 - used };
+	const limitStatus = status(used);
+	const notes = window.valueText ? { notes: [window.valueText] } : {};
+	const scopes: readonly OmpWindowScope[] = options?.ompWindowScopes
+		? options.ompWindowScopes(window, snapshot, options.modelIds ?? [])
+		: [{}];
+	return scopes.map((entry) => ({
+		id: entry.id ?? `${provider}:${window.id}`,
+		label: entry.label ?? window.label,
+		scope: {
+			provider,
+			windowId: entry.windowId ?? window.id,
+			...(entry.tier === undefined ? {} : { tier: entry.tier }),
+			...(entry.modelId === undefined ? {} : { modelId: entry.modelId }),
+			...(entry.shared === undefined ? {} : { shared: entry.shared }),
+		},
 		window: span,
-		amount:
-			used === undefined
-				? { unit: "percent" }
-				: { unit: "percent", usedFraction: used, remainingFraction: 1 - used },
-		status: status(used),
-		...(window.valueText ? { notes: [window.valueText] } : {}),
-	};
+		amount,
+		status: limitStatus,
+		...notes,
+	}));
 }
 
 function creditLimit(snapshot: ProviderQuotaSnapshot): OmpUsageLimit | undefined {
@@ -72,15 +89,32 @@ function creditLimit(snapshot: ProviderQuotaSnapshot): OmpUsageLimit | undefined
 	};
 }
 
+/** Optional host-specific window scoping for `ompUsageReport`. */
+export interface OmpUsageOptions {
+	readonly ompWindowScopes?:
+		| ((
+				window: QuotaWindow,
+				snapshot: ProviderQuotaSnapshot,
+				modelIds: readonly string[],
+		  ) => readonly OmpWindowScope[])
+		| undefined;
+	readonly modelIds?: readonly string[] | undefined;
+}
+
 /**
  * omp's report for one snapshot. Null when the snapshot carries no data: omp then keeps its last
  * good report, and a missing login stays omp's to show.
  */
-export function ompUsageReport(snapshot: ProviderQuotaSnapshot): OmpUsageReport | null {
+export function ompUsageReport(
+	snapshot: ProviderQuotaSnapshot,
+	options?: OmpUsageOptions,
+): OmpUsageReport | null {
 	const credits = creditLimit(snapshot);
 	const limits = [
 		...(credits ? [credits] : []),
-		...snapshot.windows.map((window) => windowLimit(snapshot.provider, window)),
+		...snapshot.windows.flatMap((window) =>
+			windowLimits(snapshot.provider, window, snapshot, options),
+		),
 	];
 	if (limits.length === 0) return null;
 	return {
@@ -96,11 +130,16 @@ export function ompUsageReport(snapshot: ProviderQuotaSnapshot): OmpUsageReport 
 export function engineUsageReport(
 	engine: QuotaEngine,
 	enabled: () => boolean,
+	modelIdsFor?: (providerId: string) => readonly string[],
 ): (providerId: string) => Promise<OmpUsageReport | null> {
 	return async (providerId) => {
 		if (!enabled()) return null;
 		await engine.refresh(providerId);
-		const snapshot = engine.view().find((view) => view.provider.id === providerId)?.snapshot;
-		return snapshot ? ompUsageReport(snapshot) : null;
+		const view = engine.view().find((entry) => entry.provider.id === providerId);
+		if (!view?.snapshot) return null;
+		return ompUsageReport(view.snapshot, {
+			ompWindowScopes: view.provider.quota?.ompWindowScopes,
+			modelIds: modelIdsFor?.(providerId),
+		});
 	};
 }

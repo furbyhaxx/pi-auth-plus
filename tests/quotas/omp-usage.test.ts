@@ -77,4 +77,61 @@ describe("quotas/omp-usage", () => {
 			}),
 		).toBeNull();
 	});
+
+	test("ompWindowScopes can expand a window to model scopes or omit it", () => {
+		const report = ompUsageReport(
+			{
+				provider: "demo",
+				fetchedAt: 10,
+				source: "endpoint",
+				windows: [
+					{
+						id: "7d",
+						shortLabel: "7d",
+						label: "7d weekly",
+						usedFraction: 0.78,
+						period: "7d",
+					},
+					{
+						id: "scoped:fast",
+						shortLabel: "fst",
+						label: "7d Fast",
+						usedFraction: 0.98,
+						period: "7d",
+						scope: "Fast",
+					},
+					{
+						id: "alias",
+						shortLabel: "ali",
+						label: "alias",
+						usedFraction: 0.99,
+						period: "7d",
+					},
+				],
+			},
+			{
+				modelIds: ["demo-fast-1", "demo-base-1"],
+				ompWindowScopes: (window, _snapshot, modelIds) => {
+					if (window.id === "7d") return [{ windowId: "7d", shared: true }];
+					if (window.id === "alias") return [];
+					return modelIds
+						.filter((id) => id.includes("fast"))
+						.map((modelId) => ({
+							id: `demo:7d:fast:${modelId}`,
+							label: `${window.label} (${modelId})`,
+							windowId: "7d",
+							tier: "fast",
+							modelId,
+						}));
+				},
+			},
+		);
+		expect(report?.limits.map((limit) => ({ id: limit.id, scope: limit.scope }))).toEqual([
+			{ id: "demo:7d", scope: { provider: "demo", windowId: "7d", shared: true } },
+			{
+				id: "demo:7d:fast:demo-fast-1",
+				scope: { provider: "demo", windowId: "7d", tier: "fast", modelId: "demo-fast-1" },
+			},
+		]);
+	});
 });

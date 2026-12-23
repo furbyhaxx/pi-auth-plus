@@ -513,7 +513,14 @@ export default async function piAuthPlus(pi: ExtensionAPI): Promise<void> {
 	registerOmpUsage(
 		pi,
 		registry.providers().map(({ provider }) => provider),
-		engineUsageReport(quotas, () => quotasEnabled),
+		engineUsageReport(
+			quotas,
+			() => quotasEnabled,
+			(providerId) =>
+				(quotaContext?.modelRegistry.getAll() ?? [])
+					.filter((model) => model.provider === providerId)
+					.map((model) => model.id),
+		),
 	);
 	const quotaLine = createQuotaLine(pi, {
 		engine: quotas,

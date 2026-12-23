@@ -6,6 +6,19 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.11] - 2026-12-23
+
+### Fixed
+
+- **Exhausted Claude Fable quota caused oh-my-pi to trigger reserve fallback on Opus, Sonnet, and
+  Haiku.** oh-my-pi only evaluates `scope.tier` and `scope.shared` for its built-in `anthropic`
+  provider; for `claude`, it filters limits by `scope.modelId` alone. `ompUsageReport` now
+  projects `QuotaSource.ompWindowScopes`, and `claude` expands `scoped:<tier>` windows (and the
+  `7d_oi` header alias when `scoped:fable` is absent) to matching `claude-<tier>*` model IDs while
+  marking `5h`, `7d`, and `scoped:oauth apps` as `shared: true` and dropping duplicate `7d_oi` when
+  `scoped:fable` is present. `USAGE_CACHE_VERSION` is bumped to `2` so oh-my-pi drops older
+  unscoped cached reports.
+
 ## [0.8.10] - 2026-12-20
 
 ### Fixed

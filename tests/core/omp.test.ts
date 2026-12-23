@@ -8,6 +8,7 @@ import {
 	registerOmpUsage,
 } from "../../src/core/host/omp.ts";
 import type { FamilyAdapter } from "../../src/core/registry/index.ts";
+import { createAnthropicFamily } from "../../src/families/anthropic/index.ts";
 import type { QuotaAuth, QuotaSource } from "../../src/quotas/types.ts";
 
 const quota: QuotaSource = {
@@ -104,6 +105,16 @@ describe("core/host omp families", () => {
 		expect(lookups).toEqual(["claude", "anthropic"]);
 		expect(claude?.login?.status?.(0)).toEqual({ state: "oauth", expiresAt: 10, expired: false });
 		expect(claude?.login?.hint).toBe("/login claude or /login anthropic");
+	});
+
+	test("anthropic defers its provider to omp's built-in anthropic while keeping quota", () => {
+		const [projected] = ompFamilies([createAnthropicFamily({}, async () => undefined)]);
+		expect(projected?.id).toBe("anthropic");
+		expect(projected?.providerRegistrations).toBeUndefined();
+		expect(projected?.register).toBeUndefined();
+		expect(projected?.providers[0]?.id).toBe("claude");
+		expect(projected?.providers[0]?.quota).toBeDefined();
+		expect(projected?.providers[0]?.ompUsage).toBeUndefined();
 	});
 });
 

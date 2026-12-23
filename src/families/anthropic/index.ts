@@ -21,6 +21,9 @@ export function createAnthropicFamily(
 	return {
 		id: "anthropic",
 		label: "Anthropic",
+		// omp ships its own `anthropic` provider with tier-scoped block healing and reset credits;
+		// keep our quota and token parts while letting omp own the provider and native `/usage`.
+		ompBuiltin: "provider",
 		providers: [
 			{
 				id: PROVIDER,
@@ -28,10 +31,7 @@ export function createAnthropicFamily(
 				aliases: ["cl", "cc"],
 				quota: claudeQuota,
 				// omp keeps the Claude subscription under its own `anthropic` login.
-				ompLogins: [{ id: PROVIDER }, { id: "anthropic", oauthOnly: true }],
-				ompUsage: true,
-				// omp's built-in anthropic-messages stream handles Claude OAuth and compat natively.
-				ompBuiltinApi: true,
+				ompLogins: [{ id: "anthropic", oauthOnly: true }, { id: PROVIDER }],
 				ambient: () =>
 					env["ANTHROPIC_API_KEY"] ? { source: "ANTHROPIC_API_KEY", limited: false } : undefined,
 			},

@@ -6,6 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.8.13] - 2026-12-25
+
+### Fixed
+
+- **Background quota refreshes and file replacements on Windows could fail or crash oh-my-pi with
+  `EPERM`.** `renameReplacing` and `renameReplacingSync` (`src/core/fs/index.ts`) now retry
+  transient Windows `rename`/`renameSync` errors (`EPERM`, `EACCES`, `EBUSY`) with short backoff
+  across `atomicWriteFile`, model override saves (`src/models/overrides/index.ts`), and quota
+  history marker publishing (`src/quotas/migrate/history.ts`). `atomicWriteFile` ignores temp-file
+  cleanup errors so the original error is preserved, and `agent_end` now catches rejections from its
+  background `quotas.refresh` calls so a cache write error never escapes as an unhandled rejection.
+
 ## [0.8.12] - 2026-12-23
 
 ### Changed

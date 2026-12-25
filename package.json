@@ -1,6 +1,6 @@
 {
 	"name": "@furbyhaxx/pi-auth-plus",
-	"version": "0.8.12",
+	"version": "0.8.13",
 	"description": "Subscription and API-key providers that behave like Pi builtins, quota monitoring and accurate token counting.",
 	"license": "MIT",
 	"type": "module",

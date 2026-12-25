@@ -641,7 +641,7 @@ export default async function piAuthPlus(pi: ExtensionAPI): Promise<void> {
 			if (provider?.quota && enabled.has(provider.id)) ids.add(provider.id);
 		}
 		quotaContext = ctx;
-		for (const id of ids) void quotas.refresh(id, { minAgeMs: 2000 });
+		for (const id of ids) void quotas.refresh(id, { minAgeMs: 2000 }).catch(() => undefined);
 	});
 	const host = {
 		settings: () => settings,

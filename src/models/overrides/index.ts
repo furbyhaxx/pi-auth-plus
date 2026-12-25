@@ -9,12 +9,12 @@ import {
 	openSync,
 	readFileSync,
 	realpathSync,
-	renameSync,
 	unlinkSync,
 	writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import lockfile from "proper-lockfile";
+import { renameReplacingSync } from "../../core/fs/index.ts";
 import { type Node, parseJsonc } from "./jsonc.ts";
 
 /** A JSON-compatible value. */
@@ -301,7 +301,7 @@ export async function updateOverrides(
 			const now = snapshot(target);
 			if (compromised || before?.identity !== now?.identity || before?.text !== now?.text)
 				throw new Error("models.json changed during the edit; reload and retry");
-			renameSync(temp, target);
+			renameReplacingSync(temp, target);
 			created = false;
 			try {
 				const dirFd = openSync(dir, "r");

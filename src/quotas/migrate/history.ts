@@ -1,11 +1,10 @@
 /** Carries pi-quotas observations into host quota state without importing endpoint freshness. */
 import { randomBytes } from "node:crypto";
-import { renameSync } from "node:fs";
 import { open, rm } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { HostCache } from "../../core/cache/index.ts";
 import { withFileLock } from "../../core/cache/lock.ts";
-import { readJsonFile } from "../../core/fs/index.ts";
+import { readJsonFile, renameReplacingSync } from "../../core/fs/index.ts";
 import { migrationsPath, runOnce } from "../../core/migrations/index.ts";
 import type { Registry } from "../../core/registry/index.ts";
 import { type DrainageHistory, mergeDrainageHistory, parseDrainageHistory } from "../drainage.ts";
@@ -67,7 +66,7 @@ async function publishMarkers(
 		closed = true;
 		if (signal?.aborted) return false;
 		// Cancellation cannot interleave with the final check and atomic rename.
-		renameSync(temp, path);
+		renameReplacingSync(temp, path);
 		published = true;
 		return true;
 	} finally {

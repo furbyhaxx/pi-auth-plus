@@ -2714,6 +2714,44 @@ test("group responses refresh each physical quota once and fence old sessions", 
 	}
 });
 
+test("agent_end contains background quota refresh rejections", async () => {
+	const previousOffline = process.env["PI_OFFLINE"];
+	delete process.env["PI_OFFLINE"];
+	const fixture = lifecycleFixture({ provider: "group", id: "team", api: "pi-virtual" });
+	const start = spyOn(QuotaEngine.prototype, "start").mockResolvedValue(undefined);
+	const ingest = spyOn(QuotaEngine.prototype, "ingestHeaders").mockResolvedValue(undefined);
+	let failed: Promise<void> | undefined;
+	const refresh = spyOn(QuotaEngine.prototype, "refresh").mockImplementation(() => {
+		failed = Promise.reject(new Error("EPERM: operation not permitted, rename"));
+		return failed;
+	});
+	const unhandled: unknown[] = [];
+	const onUnhandled = (reason: unknown) => {
+		unhandled.push(reason);
+	};
+	process.on("unhandledRejection", onUnhandled);
+	try {
+		await piAuthPlus(fixture.pi);
+		await fixture.run("session_start");
+		await respond(fixture, "claude");
+		await fixture.run("agent_end");
+		await failed?.catch(() => undefined);
+		const settled = Promise.withResolvers<void>();
+		setImmediate(settled.resolve);
+		await settled.promise;
+		expect(refresh).toHaveBeenCalledWith("claude", { minAgeMs: 2000 });
+		expect(unhandled).toEqual([]);
+	} finally {
+		process.off("unhandledRejection", onUnhandled);
+		await fixture.run("session_shutdown");
+		start.mockRestore();
+		ingest.mockRestore();
+		refresh.mockRestore();
+		if (previousOffline === undefined) delete process.env["PI_OFFLINE"];
+		else process.env["PI_OFFLINE"] = previousOffline;
+	}
+});
+
 for (const scenario of [
 	{
 		name: "disabled sources",
